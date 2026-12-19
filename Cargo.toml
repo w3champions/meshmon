@@ -33,7 +33,7 @@ arc-swap = "1"
 async-stream = "0.3"
 async-trait = "0.1.89"
 axum = "0.8"
-axum-login = "0.18"
+axum-login = "0.19"
 axum-prometheus = "0.11"
 axum-reverse-proxy = { version = "3.0", default-features = false }
 base64 = "0.22"
@@ -72,7 +72,7 @@ tokio-util = { version = "0.7", features = ["rt", "io", "compat"] }
 toml = "1"
 tower = "0.5"
 tower-http = { version = "0.7", features = ["trace", "compression-gzip"] }
-tower-sessions = { version = "0.14", default-features = false, features = ["memory-store"] }
+tower-sessions = { version = "0.15", default-features = false, features = ["memory-store"] }
 tower_governor = "0.8"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }

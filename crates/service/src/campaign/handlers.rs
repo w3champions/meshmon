@@ -169,7 +169,7 @@ pub async fn create(
     auth: AuthSession,
     Json(body): Json<CreateCampaignRequest>,
 ) -> Response {
-    let Some(principal) = auth.user.as_ref() else {
+    let Some(principal) = auth.user().await else {
         return (StatusCode::UNAUTHORIZED, "not authenticated").into_response();
     };
 

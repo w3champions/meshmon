@@ -78,7 +78,7 @@ pub async fn session(State(state): State<AppState>, auth_session: AuthSession) -
     // regression has bypassed that layer — degrade with a 401 instead
     // of panicking so the error surface stays HTTP-shaped. Mirrors the
     // defensive pattern in `grafana_proxy::inject_grafana_headers`.
-    let Some(principal) = auth_session.user.as_ref() else {
+    let Some(principal) = auth_session.user().await else {
         return (StatusCode::UNAUTHORIZED, "not authenticated").into_response();
     };
     let cfg = state.config();

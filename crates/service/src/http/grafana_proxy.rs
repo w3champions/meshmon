@@ -106,7 +106,7 @@ async fn inject_grafana_headers(
     req: Request<axum::body::Body>,
     next: Next,
 ) -> Response {
-    let Some(principal) = auth_session.user.as_ref() else {
+    let Some(principal) = auth_session.user().await else {
         // `login_required!` should have intercepted this; return 401
         // defensively so a router-wiring mistake degrades gracefully
         // rather than panicking in the middleware.
