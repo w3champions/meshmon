@@ -95,7 +95,7 @@ ctor = { workspace = true }
 reqwest = { workspace = true, features = ["stream"] }
 meshmon-agent = { path = "../agent" }
 meshmon-revtunnel = { path = "../revtunnel" }
-metrics-util = "0.20"
+metrics-util = "0.21"
 prost = { workspace = true }
 snap = { workspace = true }
 testcontainers = { workspace = true }
