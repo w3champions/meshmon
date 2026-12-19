@@ -38,12 +38,7 @@ import { cn } from "@/lib/utils";
 // ---------------------------------------------------------------------------
 
 export type PairSortColumn =
-  | "source"
-  | "destination"
-  | "state"
-  | "dispatched_at"
-  | "settled_at"
-  | "attempt_count";
+  "source" | "destination" | "state" | "dispatched_at" | "settled_at" | "attempt_count";
 
 export type SortDirection = "asc" | "desc";
 

@@ -52,6 +52,7 @@ describe("TimeJumpPopover", () => {
   it("re-syncs the custom input when the anchor snapshot changes", async () => {
     const user = userEvent.setup();
     const onRequestJump = vi.fn();
+    // biome-ignore lint/correctness/noComponentHookFactories: test wrapper intentionally closes over the per-test QueryClient / hook handle; the wrapper identity is stable for the lifetime of one test.
     const Harness = ({ anchor }: { anchor: number }) => (
       <TimeJumpPopover
         anchorTimeMs={anchor}

@@ -107,8 +107,7 @@ function parseSuffix(suffix: string): number | null {
 }
 
 type Classification =
-  | { kind: "accepted"; canonical: string }
-  | { kind: "rejected"; reason: string };
+  { kind: "accepted"; canonical: string } | { kind: "rejected"; reason: string };
 
 function classifyToken(token: string): Classification {
   const cidr = splitCidr(token);

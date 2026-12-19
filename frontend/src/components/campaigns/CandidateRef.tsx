@@ -254,7 +254,7 @@ function OpenAffordance({ ip, onOpen }: OpenAffordanceProps) {
  * regional indicator symbols. Works in all modern browsers.
  */
 function countryFlag(code: string | null | undefined): string | null {
-  if (!code || code.length !== 2) return null;
+  if (code?.length !== 2) return null;
   const upper = code.toUpperCase();
   // Regional Indicator Symbol Letter A starts at U+1F1E6.
   const flag = String.fromCodePoint(
