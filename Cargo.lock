@@ -1809,7 +1809,7 @@ dependencies = [
  "ipnet",
  "jni",
  "once_cell",
- "prefix-trie 0.10.2",
+ "prefix-trie",
  "rand 0.10.5",
  "ring",
  "thiserror 2.0.21",
@@ -1974,7 +1974,6 @@ dependencies = [
  "tokio",
  "tokio-rustls",
  "tower-service",
- "webpki-roots 1.0.12",
 ]
 
 [[package]]
@@ -2116,9 +2115,9 @@ dependencies = [
 
 [[package]]
 name = "icann-rdap-client"
-version = "0.0.28"
+version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "24fb4cdbe2010d69643c96b97bf6cb0c9b689153cd7c96aa43ae22c236ab4b38"
+checksum = "625741f5f9c5ac296de06df6ca068798daac7c8c0ba63eb34de9e4d1f4d13701"
 dependencies = [
  "buildstructor",
  "chrono",
@@ -2131,21 +2130,20 @@ dependencies = [
  "jsonpath_lib",
  "pct-str",
  "regex",
- "reqwest 0.13.5",
+ "reqwest",
  "serde",
  "serde_json",
  "strum",
- "strum_macros",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
 ]
 
 [[package]]
 name = "icann-rdap-common"
-version = "0.0.28"
+version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12f13cb50069816f71198dac06df2258adf4e99e12a0aa5eb63d8183b6323c58"
+checksum = "4accbe359f8f61c407f61893a48ac07220f746ebfc166253d9814d7f2a30f865"
 dependencies = [
  "buildstructor",
  "chrono",
@@ -2153,12 +2151,11 @@ dependencies = [
  "const_format",
  "idna 1.1.0",
  "ipnet",
- "prefix-trie 0.2.5",
+ "prefix-trie",
  "serde",
  "serde_json",
  "strum",
- "strum_macros",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -2818,7 +2815,7 @@ version = "0.1.0"
 name = "meshmon-e2e"
 version = "0.1.0"
 dependencies = [
- "reqwest 0.12.28",
+ "reqwest",
  "serde_json",
 ]
 
@@ -2892,7 +2889,7 @@ dependencies = [
  "prometheus-reqwest-remote-write",
  "prost",
  "rand 0.9.5",
- "reqwest 0.12.28",
+ "reqwest",
  "rustls-pemfile",
  "serde",
  "serde_json",
@@ -3648,16 +3645,6 @@ dependencies = [
 
 [[package]]
 name = "prefix-trie"
-version = "0.2.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85fe48f29e6e6fcf123d0d03d63028dbe4c4a738023d35d525df4882f4929418"
-dependencies = [
- "ipnet",
- "num-traits",
-]
-
-[[package]]
-name = "prefix-trie"
 version = "0.10.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77fe9ec8fb906114b52bc2e9aa142ac11817d0fcd33a32fb2feb94d823ad9a4d"
@@ -3730,7 +3717,7 @@ checksum = "441b28c02014ba0e458838548d5fe770fd0238f024d250f5512cf8540ab48b7a"
 dependencies = [
  "prometheus",
  "prost",
- "reqwest 0.13.5",
+ "reqwest",
  "snap",
 ]
 
@@ -4246,57 +4233,16 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "reqwest"
-version = "0.12.28"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "cookie",
- "cookie_store",
- "futures-channel",
- "futures-core",
- "futures-util",
- "http",
- "http-body",
- "http-body-util",
- "hyper",
- "hyper-rustls",
- "hyper-util",
- "js-sys",
- "log",
- "percent-encoding",
- "pin-project-lite",
- "quinn",
- "rustls",
- "rustls-pki-types",
- "serde",
- "serde_json",
- "serde_urlencoded",
- "sync_wrapper",
- "tokio",
- "tokio-rustls",
- "tokio-util",
- "tower",
- "tower-http 0.6.11",
- "tower-service",
- "url",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "wasm-streams 0.4.2",
- "web-sys",
- "webpki-roots 1.0.12",
-]
-
-[[package]]
-name = "reqwest"
 version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
 dependencies = [
  "base64 0.23.1",
  "bytes",
+ "cookie",
+ "cookie_store",
  "encoding_rs",
+ "futures-channel",
  "futures-core",
  "futures-util",
  "h2",
@@ -4319,6 +4265,7 @@ dependencies = [
  "rustls-platform-verifier",
  "serde",
  "serde_json",
+ "serde_urlencoded",
  "sync_wrapper",
  "tokio",
  "tokio-native-tls",
@@ -4330,7 +4277,7 @@ dependencies = [
  "url",
  "wasm-bindgen",
  "wasm-bindgen-futures",
- "wasm-streams 0.5.0",
+ "wasm-streams",
  "web-sys",
 ]
 
@@ -5279,15 +5226,18 @@ dependencies = [
 
 [[package]]
 name = "strum"
-version = "0.27.2"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "af23d6f6c1a224baef9d3f61e287d2761385a5b88fdab4eb4c6f11aeb54c4bcf"
+checksum = "9628de9b8791db39ceda2b119bbe13134770b56c138ec1d3af810d045c04f9bd"
+dependencies = [
+ "strum_macros",
+]
 
 [[package]]
 name = "strum_macros"
-version = "0.27.2"
+version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7695ce3845ea4b33927c055a39dc438a45b059f7c1b3d91d38d10355fb8cbca7"
+checksum = "ab85eea0270ee17587ed4156089e10b9e6880ee688791d45a905f5b1ca36f664"
 dependencies = [
  "heck",
  "proc-macro2",
@@ -6488,19 +6438,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b1f9c3798725016c6ee5f2f57869ec0831e8bbc0ab0310a86e787e97f41389e"
 dependencies = [
  "unicode-ident",
-]
-
-[[package]]
-name = "wasm-streams"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "15053d8d85c7eccdbefef60f06769760a563c7f0a9d6902a13d35c7800b0ad65"
-dependencies = [
- "futures-util",
- "js-sys",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
 ]
 
 [[package]]

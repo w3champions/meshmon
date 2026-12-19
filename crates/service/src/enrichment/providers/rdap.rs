@@ -254,11 +254,15 @@ impl EnrichmentProvider for RdapProvider {
                 // errorCode 404 as NotFound, 429 as RateLimited, and
                 // everything else as Permanent (the server has spoken
                 // unambiguously; retrying won't change the answer).
-                match err.error_code {
-                    404 => Err(EnrichmentError::NotFound),
-                    429 => Err(EnrichmentError::RateLimited { retry_after: None }),
-                    code => Err(EnrichmentError::Permanent(format!(
-                        "rdap error response: {code}"
+                // `error_code` is a lenient `Numberish<u16>` since
+                // icann-rdap-common 1.0 (servers sometimes send it as a
+                // string), so compare through `as_u16()`.
+                match err.error_code.as_u16() {
+                    Some(404) => Err(EnrichmentError::NotFound),
+                    Some(429) => Err(EnrichmentError::RateLimited { retry_after: None }),
+                    _ => Err(EnrichmentError::Permanent(format!(
+                        "rdap error response: {}",
+                        err.error_code
                     ))),
                 }
             }
@@ -272,7 +276,7 @@ impl EnrichmentProvider for RdapProvider {
 /// Destructure an RDAP [`icann_rdap_common::response::Network`] into the
 /// provider-neutral [`RdapRecordFixture`]. The optional raw `Value` is
 /// only used to pull the ARIN `arin_originas0_originautnums` extension,
-/// which icann-rdap-common 0.0.28 does not model on `Network`.
+/// which icann-rdap-common does not model on `Network`.
 fn fixture_from_network(
     net: &icann_rdap_common::response::Network,
     raw: Option<&Value>,
