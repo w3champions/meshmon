@@ -1,12 +1,18 @@
 import { useNavigate } from "@tanstack/react-router";
 import {
   type ColumnDef,
+  columnFilteringFeature,
+  columnVisibilityFeature,
+  createFilteredRowModel,
+  createSortedRowModel,
+  filterFns,
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel,
+  globalFilteringFeature,
+  rowSortingFeature,
   type SortingState,
-  useReactTable,
+  sortFns,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useState } from "react";
@@ -30,7 +36,22 @@ interface AgentsTableProps {
   className?: string;
 }
 
-const columns: ColumnDef<AgentSummary>[] = [
+// Table v9 tree-shakes by feature: declare only what this table uses
+// (sorting + the global filter, which builds on column filtering, and
+// column visibility for `row.getVisibleCells()`) together with their row
+// models and fns.
+const features = tableFeatures({
+  rowSortingFeature,
+  columnFilteringFeature,
+  globalFilteringFeature,
+  columnVisibilityFeature,
+  sortedRowModel: createSortedRowModel(),
+  filteredRowModel: createFilteredRowModel(),
+  sortFns,
+  filterFns,
+});
+
+const columns: ColumnDef<typeof features, AgentSummary>[] = [
   { accessorKey: "id", header: "ID" },
   { accessorKey: "display_name", header: "Name" },
   { accessorKey: "location", header: "Location" },
@@ -66,15 +87,13 @@ export function AgentsTable({ agents, className }: AgentsTableProps) {
   const [globalFilter, setGlobalFilter] = useState("");
   const navigate = useNavigate();
 
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data: agents,
     columns,
     state: { sorting, globalFilter },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     globalFilterFn: (row, _columnId, value: string) => {
       const v = value.toLowerCase();
       return (
