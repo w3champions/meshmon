@@ -64,7 +64,7 @@ jobs:
       REGISTRY_IMAGE: ghcr.io/w3champions/${{ matrix.image.name }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Derive platform-pair slug
         env:
@@ -104,7 +104,7 @@ jobs:
           touch "/tmp/digests/${digest#sha256:}"
 
       - name: Upload digest
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: digests-${{ matrix.image.name }}-${{ env.PLATFORM_PAIR }}
           path: /tmp/digests/*
@@ -139,12 +139,12 @@ jobs:
       # the ignore file is silently absent (auto-discovery fails, VEX
       # statements get ignored).
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Download amd64 digest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: digests-${{ matrix.image }}-linux-amd64
           path: /tmp/digest
@@ -175,7 +175,7 @@ jobs:
           echo "image=ghcr.io/w3champions/${{ matrix.image }}@sha256:${digest}" >> "$GITHUB_OUTPUT"
 
       - name: Run Trivy scan (amd64 only — arch-invariant for our base images)
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         env:
           TRIVY_PLATFORM: linux/amd64
         with:
@@ -188,7 +188,7 @@ jobs:
           trivyignores: .trivyignore.yaml
 
       - name: Trivy scan (SARIF forensics)
-        uses: aquasecurity/trivy-action@v0.35.0
+        uses: aquasecurity/trivy-action@v0.36.0
         if: always()
         env:
           TRIVY_PLATFORM: linux/amd64
@@ -204,7 +204,7 @@ jobs:
 
       - name: Upload Trivy SARIF artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: trivy-sarif-${{ matrix.image }}
           path: trivy-${{ matrix.image }}.sarif
@@ -233,7 +233,7 @@ jobs:
       REGISTRY_IMAGE: ghcr.io/w3champions/${{ matrix.image }}
     steps:
       - name: Download digests
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: /tmp/digests
           pattern: digests-${{ matrix.image }}-*
