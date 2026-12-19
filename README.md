@@ -44,7 +44,7 @@ Grafana use the template. See `grafana/README.md` for the operator guide.
 
 ## Quick start (development)
 
-Prerequisites: Rust 1.94+, Node 20+, Docker.
+Prerequisites: Rust 1.100+, Node 26+, Docker.
 
 ```bash
 # Build everything locally
