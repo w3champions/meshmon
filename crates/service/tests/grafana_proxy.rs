@@ -13,7 +13,7 @@ mod common;
 
 const GRAFANA_IMAGE: &str = "grafana/grafana";
 /// Must match (or be <=) `GRAFANA_TAG` in `deploy/versions.env`.
-const GRAFANA_TAG_FALLBACK: &str = "13.0.10";
+const GRAFANA_TAG_FALLBACK: &str = "13.4.0";
 
 fn grafana_tag() -> String {
     std::env::var("GRAFANA_TAG").unwrap_or_else(|_| GRAFANA_TAG_FALLBACK.to_owned())

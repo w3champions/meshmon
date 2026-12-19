@@ -5,7 +5,7 @@
 # image so operators need only docker-compose.yml + .env + meshmon.toml
 # on disk (no repo checkout).
 
-ARG GRAFANA_TAG=13.0.10
+ARG GRAFANA_TAG=13.4.0
 FROM grafana/grafana:${GRAFANA_TAG}
 
 COPY deploy/grafana/grafana.ini                      /etc/grafana/grafana.ini
