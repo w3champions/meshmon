@@ -131,20 +131,16 @@ pub fn router(state: AppState) -> Router {
     // proxy middleware runs — identical posture to the `/api/*`
     // surface.
     //
-    // Router shape: `ReverseProxy::new(prefix, upstream).into()` with a
-    // non-empty prefix expands to `Router::new().nest(prefix,
-    // Router::new().fallback_service(proxy))` (see the crate's
-    // `impl From<ReverseProxy<_>> for Router<_>`). The outer router
-    // therefore has an explicit nested route at the prefix — NOT a
-    // fallback — which is why `.merge(grafana_proxy).merge(alertmanager_proxy)`
-    // composes cleanly (two custom-fallback routers would panic). The
-    // inner nested sub-router IS fallback-only, but nesting isolates
-    // its fallback from `merge`'s "two fallbacks" check.
+    // Router shape: since axum-reverse-proxy 3 a `ReverseProxy` with a
+    // non-root prefix converts (`impl From<ReverseProxy<_>> for Router<_>`)
+    // into a router of explicit routes — `/prefix`, `/prefix/` and
+    // `/prefix/{*rest}` — rather than a nested fallback. That is why
+    // `.merge(grafana_proxy).merge(alertmanager_proxy)` composes cleanly
+    // (the two prefixes do not overlap, and neither router sets a
+    // fallback, which `merge` would reject).
     //
-    // We use `.layer(...)` rather than `.route_layer(...)` so the
-    // session gate covers the nested fallback service too —
-    // `.route_layer` only applies to explicit routes and the nested
-    // mount's internal fallback would slip past it.
+    // The session gate wraps every route registered above, so each proxied
+    // request passes it before the proxy middleware runs.
     let proxies = Router::<AppState>::new()
         .merge(grafana_proxy::build_router(state.clone()))
         .merge(alertmanager_proxy::build_router(state.clone()))

@@ -17,10 +17,13 @@
 //! - **`upstream_missing_response`** — canonical 503 body when
 //!   `[upstream].grafana_url` / `.alertmanager_url` is unset.
 //!
-//! Hop-by-hop header hygiene is NOT in this module — it lives in
-//! `axum_reverse_proxy::Rfc9110Layer`, which the handlers mount
-//! explicitly. Keep it layered once at the proxy boundary, not
-//! reimplemented here.
+//! Hop-by-hop header hygiene is NOT in this module — it is core
+//! `axum_reverse_proxy` behaviour (RFC 9110 §7.6.1), applied in both
+//! directions by every `ReverseProxy`. Keep it at the proxy boundary,
+//! not reimplemented here.
+//!
+//! `Via` emission and loop detection are enabled per proxy through
+//! `ProxyPolicy::with_via(VIA_PSEUDONYM)`.
 
 use crate::http::auth::SESSION_COOKIE_NAME;
 use axum::http::header::{HeaderName, HeaderValue};
@@ -28,6 +31,11 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
 use std::net::IpAddr;
+
+/// Pseudonym the Grafana and Alertmanager reverse proxies announce in the
+/// `Via` header (and use for loop detection). Matches the pseudonym the
+/// pre-3.0 `Rfc9110Layer` default configuration used.
+pub(crate) const VIA_PSEUDONYM: &str = "proxy";
 
 /// Strip every `X-WEBAUTH-*` header the client tried to set. Call
 /// this on the Grafana proxy before injecting the trusted

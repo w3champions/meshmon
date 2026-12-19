@@ -24,7 +24,7 @@
 use crate::http::auth::{self, AuthSession};
 use crate::http::proxy_common::{
     apply_forwarded_headers, strip_client_webauth_headers, strip_session_cookie,
-    upstream_missing_response,
+    upstream_missing_response, VIA_PSEUDONYM,
 };
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, State};
@@ -33,9 +33,8 @@ use axum::http::Request;
 use axum::middleware::{from_fn_with_state, Next};
 use axum::response::{IntoResponse, Response};
 use axum::Router;
-use axum_reverse_proxy::{ReverseProxy, Rfc9110Config, Rfc9110Layer};
+use axum_reverse_proxy::{ProxyPolicy, ReverseProxy};
 use std::net::SocketAddr;
-use tower::ServiceBuilder;
 
 /// URL prefix at which the Grafana reverse proxy is mounted. Must match
 /// the `root_url` / `serve_from_sub_path` values in the bundled Grafana's
@@ -55,25 +54,20 @@ pub fn build_router(state: AppState) -> Router<AppState> {
         return unconfigured_router(state);
     };
 
-    // `ReverseProxy::into::<Router>` uses `Router::nest`, whose
-    // nested-fallback mechanism only registers `/grafana` and
-    // `/grafana/{*rest}`. The bare trailing-slash path `/grafana/`
-    // is NOT matched and falls through to the embedded-SPA fallback
-    // in `http::router`. We register `/grafana/` explicitly with
-    // `route_service` against a clone of the same proxy so the
-    // Grafana SPA entry point is reachable. `ReverseProxy` is
-    // `Clone` (its internals are `Arc`-shared), so the extra
-    // registration is effectively free. Symmetric with
+    // Since axum-reverse-proxy 3 a non-root proxy registers `/grafana`,
+    // `/grafana/` and `/grafana/{*rest}` itself as explicit routes (it
+    // used to be a `Router::nest` fallback that missed the bare
+    // trailing-slash path), so the Grafana SPA entry point at
+    // `/grafana/` needs no extra registration. Hop-by-hop header
+    // hygiene is core proxy behaviour since 2.0; `with_via` keeps the
+    // `Via` emission and loop detection the former `Rfc9110Layer`
+    // default config provided. Symmetric with
     // `alertmanager_proxy::build_router`.
-    let proxy = ReverseProxy::new(MOUNT_PREFIX, &upstream);
-    let from_into: Router<AppState> = proxy.clone().into();
-    let inner = from_into.route_service(&format!("{MOUNT_PREFIX}/"), proxy);
+    let proxy: Router<AppState> = ReverseProxy::new(MOUNT_PREFIX, &upstream)
+        .with_policy(ProxyPolicy::new().with_via(VIA_PSEUDONYM))
+        .into();
 
-    inner.layer(
-        ServiceBuilder::new()
-            .layer(Rfc9110Layer::with_config(Rfc9110Config::default()))
-            .layer(from_fn_with_state(state, inject_grafana_headers)),
-    )
+    proxy.layer(from_fn_with_state(state, inject_grafana_headers))
 }
 
 /// Router that short-circuits every `/grafana/*` hit with the canonical
@@ -83,10 +77,9 @@ pub fn build_router(state: AppState) -> Router<AppState> {
 /// as `build_router` so an unconfigured deployment returns a
 /// consistent 503 on every `/grafana/*` path.
 fn unconfigured_router(state: AppState) -> Router<AppState> {
-    let proxy = ReverseProxy::new(MOUNT_PREFIX, "http://grafana-unconfigured.invalid");
-    let from_into: Router<AppState> = proxy.clone().into();
-    let inner = from_into.route_service(&format!("{MOUNT_PREFIX}/"), proxy);
-    inner.layer(from_fn_with_state(state, force_upstream_missing))
+    let proxy: Router<AppState> =
+        ReverseProxy::new(MOUNT_PREFIX, "http://grafana-unconfigured.invalid").into();
+    proxy.layer(from_fn_with_state(state, force_upstream_missing))
 }
 
 /// Fallback middleware for the unconfigured branch: returns 503 on

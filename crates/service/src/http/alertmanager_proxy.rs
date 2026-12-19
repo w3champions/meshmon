@@ -1,6 +1,6 @@
 //! Session-authenticated reverse proxy for the bundled Alertmanager.
 //!
-//! Shares the `axum-reverse-proxy` + `Rfc9110Layer` pattern with
+//! Shares the `axum-reverse-proxy` + `ProxyPolicy::with_via` pattern with
 //! `grafana_proxy.rs`. Differences:
 //!   - No `X-WEBAUTH-USER` injection — Alertmanager has no `auth.proxy`
 //!     equivalent; edge session check + bridge isolation are the
@@ -23,7 +23,7 @@
 use crate::http::auth;
 use crate::http::proxy_common::{
     apply_forwarded_headers, strip_client_webauth_headers, strip_session_cookie,
-    upstream_missing_response,
+    upstream_missing_response, VIA_PSEUDONYM,
 };
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, State};
@@ -31,9 +31,8 @@ use axum::http::Request;
 use axum::middleware::{from_fn_with_state, Next};
 use axum::response::Response;
 use axum::Router;
-use axum_reverse_proxy::{ReverseProxy, Rfc9110Config, Rfc9110Layer};
+use axum_reverse_proxy::{ProxyPolicy, ReverseProxy};
 use std::net::SocketAddr;
-use tower::ServiceBuilder;
 
 /// Path prefix where the bundled Alertmanager is mounted.
 pub const MOUNT_PREFIX: &str = "/alertmanager";
@@ -52,24 +51,19 @@ pub fn build_router(state: AppState) -> Router<AppState> {
         return unconfigured_router(state);
     };
 
-    // `ReverseProxy::into::<Router>` uses `Router::nest`, whose
-    // nested-fallback mechanism only registers `/alertmanager` and
-    // `/alertmanager/{*rest}`. The bare trailing-slash path
-    // `/alertmanager/` is NOT matched and falls through to the
-    // embedded-SPA fallback in `http::router`, so users clicking
-    // "View in Alertmanager" land on meshmon's 404 page. We register
-    // `/alertmanager/` explicitly with `route_service` against a clone
-    // of the same proxy. `ReverseProxy` is `Clone` (its internals are
-    // `Arc`-shared), so the extra registration is effectively free.
-    let proxy = ReverseProxy::new(MOUNT_PREFIX, &upstream);
-    let from_into: Router<AppState> = proxy.clone().into();
-    let inner = from_into.route_service(&format!("{MOUNT_PREFIX}/"), proxy);
+    // Since axum-reverse-proxy 3 a non-root proxy registers
+    // `/alertmanager`, `/alertmanager/` and `/alertmanager/{*rest}`
+    // itself as explicit routes (it used to be a `Router::nest` fallback
+    // that missed the bare trailing-slash path, which sent users clicking
+    // "View in Alertmanager" to meshmon's 404 page), so no extra
+    // registration is needed. Hop-by-hop header hygiene is core proxy
+    // behaviour since 2.0; `with_via` keeps the `Via` emission and loop
+    // detection the former `Rfc9110Layer` default config provided.
+    let proxy: Router<AppState> = ReverseProxy::new(MOUNT_PREFIX, &upstream)
+        .with_policy(ProxyPolicy::new().with_via(VIA_PSEUDONYM))
+        .into();
 
-    inner.layer(
-        ServiceBuilder::new()
-            .layer(Rfc9110Layer::with_config(Rfc9110Config::default()))
-            .layer(from_fn_with_state(state, inject_am_headers)),
-    )
+    proxy.layer(from_fn_with_state(state, inject_am_headers))
 }
 
 /// Router that short-circuits every `/alertmanager/*` hit with the
@@ -78,10 +72,9 @@ pub fn build_router(state: AppState) -> Router<AppState> {
 /// so an unconfigured deployment returns a consistent 503 on every
 /// `/alertmanager/*` path.
 fn unconfigured_router(state: AppState) -> Router<AppState> {
-    let proxy = ReverseProxy::new(MOUNT_PREFIX, "http://alertmanager-unconfigured.invalid");
-    let from_into: Router<AppState> = proxy.clone().into();
-    let inner = from_into.route_service(&format!("{MOUNT_PREFIX}/"), proxy);
-    inner.layer(from_fn_with_state(state, force_upstream_missing))
+    let proxy: Router<AppState> =
+        ReverseProxy::new(MOUNT_PREFIX, "http://alertmanager-unconfigured.invalid").into();
+    proxy.layer(from_fn_with_state(state, force_upstream_missing))
 }
 
 /// Fallback middleware for the unconfigured branch: returns 503 on
