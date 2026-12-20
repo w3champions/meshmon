@@ -70,7 +70,7 @@ services:
     networks: [meshmon-internal]
 
   meshmon-vm:
-    image: victoriametrics/victoria-metrics:v1.158.0
+    image: victoriametrics/victoria-metrics:v1.153.0
     container_name: meshmon-vm
     restart: unless-stopped
     command:
