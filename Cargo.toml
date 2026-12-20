@@ -38,7 +38,7 @@ axum-prometheus = "0.11"
 axum-reverse-proxy = { version = "3.0", default-features = false }
 base64 = "0.23"
 bytes = "1"
-ctor = "0.10"
+dtor = "1.0"
 ctrlc = { version = "3", features = ["termination"] }
 dashmap = "6"
 futures = "0.3"
@@ -54,7 +54,7 @@ icann-rdap-client = "1.0"
 icann-rdap-common = "1.0"
 # Enumerates local network interface IPs (POSIX + Windows); used by the
 # upstream self-referential guard to detect wildcard-bind recursion.
-if-addrs = "0.15"
+if-addrs = "0.16"
 pin-project-lite = "0.2"
 prost = "0.14"
 proptest = "1"
@@ -96,17 +96,17 @@ tonic = "0.14"
 tonic-prost = "0.14"
 tonic-prost-build = "0.14"
 
-maxminddb = "0.27"
+maxminddb = "0.34"
 memory-serve = "2.1"
 metrics = "0.25"
 metrics-exporter-prometheus = { version = "0.19", default-features = false }
 moka = { version = "0.12.15", features = ["future"] }
 prometheus-reqwest-remote-write = "0.5"
 snap = "1"
-surge-ping = "0.8"
-whois-rust = "1.6"
+surge-ping = "0.9"
+whois-rust = "3.1"
 wiremock = "0.6"
-yamux = "0.13"
+yamux = "0.14"
 
 [profile.release]
 lto = "thin"

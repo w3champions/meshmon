@@ -135,10 +135,11 @@ impl EnrichmentProvider for WhoisProvider {
                 // HostError (host-string parse failure), and MapError
                 // (internal library invariant violation) are all
                 // structural — retrying won't make the response
-                // well-formed.
-                whois_rust::WhoIsError::SerdeJsonError(_)
-                | whois_rust::WhoIsError::HostError(_)
-                | whois_rust::WhoIsError::MapError(_) => EnrichmentError::Permanent(e.to_string()),
+                // well-formed. `WhoIsError` is `#[non_exhaustive]` since
+                // whois-rust 3, so any variant added later is treated the
+                // same way (the async-only `Elapsed` variant is not
+                // reachable through the blocking `lookup` used here).
+                _ => EnrichmentError::Permanent(e.to_string()),
             })
         })
         .await
