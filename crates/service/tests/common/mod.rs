@@ -1727,7 +1727,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             .await
             .expect("collect body bytes");
         serde_json::from_slice::<T>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a `GET` and return the raw status + body string. The raw
@@ -1795,7 +1795,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             .await
             .expect("collect body bytes");
         serde_json::from_slice::<T>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a body-less `POST` and deserialize the response body into
@@ -1830,7 +1830,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             .await
             .expect("collect body bytes");
         serde_json::from_slice::<T>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a body-less `POST` and return the raw status + body string.
@@ -1951,7 +1951,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             .await
             .expect("collect body bytes");
         serde_json::from_slice::<T>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a `POST` with a JSON body, assert the response status equals
@@ -1992,7 +1992,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             String::from_utf8_lossy(&bytes),
         );
         serde_json::from_slice::<serde_json::Value>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a `GET`, assert the response status equals `expected_status`,
@@ -2025,7 +2025,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             String::from_utf8_lossy(&bytes),
         );
         serde_json::from_slice::<serde_json::Value>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a `DELETE` and return the raw status + body string. The raw

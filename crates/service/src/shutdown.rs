@@ -14,7 +14,7 @@
 
 use std::future::Future;
 use tokio_util::sync::CancellationToken;
-use tracing::{error, info};
+use tracing::info;
 
 /// Spawn the signal-handling task. Returns immediately with the token that
 /// subsystems wire into their shutdown paths.
@@ -41,6 +41,7 @@ where
     Fut: Future<Output = ()> + Send + 'static,
 {
     use tokio::signal::unix::{signal, SignalKind};
+    use tracing::error;
 
     let mut sigterm = match signal(SignalKind::terminate()) {
         Ok(s) => s,
@@ -110,13 +111,12 @@ where
     token.cancel();
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
 
-    #[cfg(unix)]
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn on_reload_callback_is_called_on_sighup() {
         let called = Arc::new(AtomicBool::new(false));
