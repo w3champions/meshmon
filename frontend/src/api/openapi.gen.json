@@ -1334,10 +1334,10 @@
             "schema": {
               "oneOf": [
                 {
-                  "type": "null"
+                  "$ref": "#/components/schemas/PairResolutionState"
                 },
                 {
-                  "$ref": "#/components/schemas/PairResolutionState"
+                  "type": "null"
                 }
               ]
             }
@@ -1350,10 +1350,10 @@
             "schema": {
               "oneOf": [
                 {
-                  "type": "null"
+                  "$ref": "#/components/schemas/ProbeProtocol"
                 },
                 {
-                  "$ref": "#/components/schemas/ProbeProtocol"
+                  "type": "null"
                 }
               ]
             }
@@ -1366,10 +1366,10 @@
             "schema": {
               "oneOf": [
                 {
-                  "type": "null"
+                  "$ref": "#/components/schemas/MeasurementKind"
                 },
                 {
-                  "$ref": "#/components/schemas/MeasurementKind"
+                  "type": "null"
                 }
               ]
             }
@@ -3198,11 +3198,11 @@
           "catalogue_coordinates": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/CatalogueCoordinates",
                 "description": "Geo coordinates joined from the IP catalogue. Absent when the\nagent's IP is not in the catalogue or neither coord is populated."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -3670,11 +3670,11 @@
           "protocol": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/ProbeProtocol",
                 "description": "Protocol of the joined measurement (null when pending/dispatched)."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -4123,11 +4123,11 @@
           "evaluation_mode": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/EvaluationMode",
                 "description": "Optional evaluation strategy."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -4294,11 +4294,11 @@
           "pair": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/DetailPairIdentifier",
                 "description": "Required iff scope == \"pair\". Rejected on other scopes."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -5437,33 +5437,33 @@
           "icmp": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RouteSnapshotDetail",
                 "description": "Latest ICMP snapshot in window, if any."
+              },
+              {
+                "type": "null"
               }
             ]
           },
           "tcp": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RouteSnapshotDetail",
                 "description": "Latest TCP snapshot in window, if any."
+              },
+              {
+                "type": "null"
               }
             ]
           },
           "udp": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/RouteSnapshotDetail",
                 "description": "Latest UDP snapshot in window, if any."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -5954,11 +5954,11 @@
           "metadata": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PasteMetadata",
                 "description": "Optional default metadata applied to every accepted IP. See the\nstruct-level docs for the merge semantics."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6007,11 +6007,11 @@
           "skipped_summary": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PasteSkippedSummary",
                 "description": "Aggregate summary of metadata writes that were refused because\nthe target field was already operator-locked. Absent when the\nrequest did not carry `metadata`; present (and possibly\nall-zero) otherwise."
+              },
+              {
+                "type": "null"
               }
             ]
           }
@@ -6052,11 +6052,11 @@
           "evaluation_mode": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/EvaluationMode",
                 "description": "Replacement evaluation strategy."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6302,11 +6302,11 @@
           "metrics": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PathMetrics",
                 "description": "VM series for the primary protocol, or `null` when the VM was\nunreachable or misconfigured."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6480,11 +6480,11 @@
           "path_summary": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PathSummaryJson",
                 "description": "Aggregated path summary (optional)."
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -6526,11 +6526,11 @@
           "path_summary": {
             "oneOf": [
               {
-                "type": "null"
-              },
-              {
                 "$ref": "#/components/schemas/PathSummaryJson",
                 "description": "Aggregated path summary (optional)."
+              },
+              {
+                "type": "null"
               }
             ]
           },

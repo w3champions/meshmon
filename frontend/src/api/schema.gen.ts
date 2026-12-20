@@ -1131,7 +1131,7 @@ export interface components {
              * @description Autonomous System Number joined from `ip_catalogue`.
              */
             asn?: number | null;
-            catalogue_coordinates?: null | components["schemas"]["CatalogueCoordinates"];
+            catalogue_coordinates?: components["schemas"]["CatalogueCoordinates"] | null;
             /** @description City joined from `ip_catalogue`. */
             city?: string | null;
             /** @description ISO-3166 alpha-2 country code joined from `ip_catalogue`. */
@@ -1438,7 +1438,7 @@ export interface components {
              *     (`campaign`, `detail_ping`, `detail_mtr`).
              */
             pair_kind: components["schemas"]["MeasurementKind"];
-            protocol?: null | components["schemas"]["ProbeProtocol"];
+            protocol?: components["schemas"]["ProbeProtocol"] | null;
             /** @description Current lifecycle of the pair. */
             resolution_state: components["schemas"]["PairResolutionState"];
             /** @description Source agent id from the pair envelope. */
@@ -1672,7 +1672,7 @@ export interface components {
         CreateCampaignRequest: {
             /** @description Destination IPs as strings (e.g. `"10.0.0.1"`, `"2001:db8::1"`). */
             destination_ips?: string[];
-            evaluation_mode?: null | components["schemas"]["EvaluationMode"];
+            evaluation_mode?: components["schemas"]["EvaluationMode"] | null;
             /** @description When `true`, the scheduler ignores the 24 h reuse cache. */
             force_measurement?: boolean;
             /**
@@ -1764,7 +1764,7 @@ export interface components {
         };
         /** @description Body for `POST /api/campaigns/{id}/detail`. */
         DetailRequest: {
-            pair?: null | components["schemas"]["DetailPairIdentifier"];
+            pair?: components["schemas"]["DetailPairIdentifier"] | null;
             /** @description Which slice of candidates to enqueue for re-measurement. */
             scope: components["schemas"]["DetailScope"];
         };
@@ -2478,9 +2478,9 @@ export interface components {
          *     render "icmp present, udp/tcp empty" without a sentinel value.
          */
         LatestByProtocol: {
-            icmp?: null | components["schemas"]["RouteSnapshotDetail"];
-            tcp?: null | components["schemas"]["RouteSnapshotDetail"];
-            udp?: null | components["schemas"]["RouteSnapshotDetail"];
+            icmp?: components["schemas"]["RouteSnapshotDetail"] | null;
+            tcp?: components["schemas"]["RouteSnapshotDetail"] | null;
+            udp?: components["schemas"]["RouteSnapshotDetail"] | null;
         };
         /**
          * @description Per-leg detail inside an [`EvaluationEdgePairDetailDto`].
@@ -2802,7 +2802,7 @@ export interface components {
         PasteRequest: {
             /** @description Raw tokens to parse and (when valid) insert into the catalogue. */
             ips: string[];
-            metadata?: null | components["schemas"]["PasteMetadata"];
+            metadata?: components["schemas"]["PasteMetadata"] | null;
             /**
              * @description Optional per-IP display-name overrides, keyed by the caller's
              *     literal IP string (same form as it appears in `ips`). An
@@ -2835,7 +2835,7 @@ export interface components {
             existing: components["schemas"]["CatalogueEntryDto"][];
             /** @description Tokens rejected during parse. */
             invalid: components["schemas"]["PasteInvalid"][];
-            skipped_summary?: null | components["schemas"]["PasteSkippedSummary"];
+            skipped_summary?: components["schemas"]["PasteSkippedSummary"] | null;
         };
         /**
          * @description Aggregate describing metadata writes the server refused to apply
@@ -2871,7 +2871,7 @@ export interface components {
          *     operator-authored data.
          */
         PatchCampaignRequest: {
-            evaluation_mode?: null | components["schemas"]["EvaluationMode"];
+            evaluation_mode?: components["schemas"]["EvaluationMode"] | null;
             /**
              * Format: float
              * @description Replacement loss-rate threshold (fraction 0.0–1.0).
@@ -2991,7 +2991,7 @@ export interface components {
         PathOverviewResponse: {
             /** @description Latest snapshot per protocol within the window (each field optional). */
             latest_by_protocol: components["schemas"]["LatestByProtocol"];
-            metrics?: null | components["schemas"]["PathMetrics"];
+            metrics?: components["schemas"]["PathMetrics"] | null;
             /**
              * @description Server-picked primary protocol (`icmp`, `udp`, or `tcp`). `null`
              *     only when no protocol has any snapshot in the window; callers should
@@ -3103,7 +3103,7 @@ export interface components {
              * @description When the snapshot was observed.
              */
             observed_at: string;
-            path_summary?: null | components["schemas"]["PathSummaryJson"];
+            path_summary?: components["schemas"]["PathSummaryJson"] | null;
             /** @description Protocol used for the traceroute (icmp, tcp, udp). */
             protocol: string;
             /** @description Source agent identifier. */
@@ -3123,7 +3123,7 @@ export interface components {
              * @description When the snapshot was observed.
              */
             observed_at: string;
-            path_summary?: null | components["schemas"]["PathSummaryJson"];
+            path_summary?: components["schemas"]["PathSummaryJson"] | null;
             /** @description Protocol used for the traceroute (icmp, tcp, udp). */
             protocol: string;
             /** @description Source agent identifier. */
@@ -4215,18 +4215,18 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Narrow to a single `campaign_pairs.resolution_state`. */
-                resolution_state?: null | components["schemas"]["PairResolutionState"];
+                resolution_state?: components["schemas"]["PairResolutionState"] | null;
                 /**
                  * @description Narrow to a single `measurements.protocol`. Pending/dispatched
                  *     pairs (no joined measurement) stay visible under this filter so
                  *     operators can monitor in-flight detail work.
                  */
-                protocol?: null | components["schemas"]["ProbeProtocol"];
+                protocol?: components["schemas"]["ProbeProtocol"] | null;
                 /**
                  * @description Narrow to a single `campaign_pairs.kind` (`campaign`,
                  *     `detail_ping`, `detail_mtr`).
                  */
-                kind?: null | components["schemas"]["MeasurementKind"];
+                kind?: components["schemas"]["MeasurementKind"] | null;
                 /** @description Keyset cursor — base64(JSON) `{t, i}` pair from the previous page. */
                 cursor?: string | null;
                 /**
