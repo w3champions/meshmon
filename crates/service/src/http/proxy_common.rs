@@ -17,17 +17,40 @@
 //! - **`upstream_missing_response`** — canonical 503 body when
 //!   `[upstream].grafana_url` / `.alertmanager_url` is unset.
 //!
-//! Hop-by-hop header hygiene is NOT in this module — it lives in
-//! `axum_reverse_proxy::Rfc9110Layer`, which the handlers mount
-//! explicitly. Keep it layered once at the proxy boundary, not
-//! reimplemented here.
+//! Hop-by-hop header hygiene is NOT in this module — it is core
+//! `axum_reverse_proxy` behaviour (RFC 9110 §7.6.1), applied in both
+//! directions by every `ReverseProxy`. Keep it at the proxy boundary,
+//! not reimplemented here.
+//!
+//! - **`proxy_policy`** — the `ProxyPolicy` both proxies run with:
+//!   `Via` emission plus loop detection, and `XForwardedFor::Preserve` so
+//!   `axum-reverse-proxy` leaves `X-Forwarded-For`, `Forwarded` and
+//!   `X-Forwarded-Host` to `apply_forwarded_headers` instead of appending
+//!   the TCP peer and synthesising its own `Forwarded` element.
 
 use crate::http::auth::SESSION_COOKIE_NAME;
 use axum::http::header::{HeaderName, HeaderValue};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use axum_reverse_proxy::{ProxyPolicy, XForwardedFor};
 use std::net::IpAddr;
+
+/// Pseudonym the Grafana and Alertmanager reverse proxies announce in the
+/// `Via` header (and use for loop detection).
+const VIA_PSEUDONYM: &str = "proxy";
+
+/// Policy shared by the Grafana and Alertmanager reverse proxies.
+///
+/// `XForwardedFor::Preserve` is load-bearing: the default (`Append`) makes
+/// the proxy add the TCP peer to `X-Forwarded-For`, add its own RFC 7239
+/// `Forwarded` element and set `X-Forwarded-Host`, which would undo the
+/// `trust_forwarded_headers` policy applied by [`apply_forwarded_headers`].
+pub(crate) fn proxy_policy() -> ProxyPolicy {
+    ProxyPolicy::new()
+        .with_via(VIA_PSEUDONYM)
+        .with_x_forwarded_for(XForwardedFor::Preserve)
+}
 
 /// Strip every `X-WEBAUTH-*` header the client tried to set. Call
 /// this on the Grafana proxy before injecting the trusted
@@ -160,6 +183,92 @@ pub(crate) fn upstream_missing_response() -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::body::Body;
+    use axum::extract::ConnectInfo;
+    use axum::http::Request;
+    use axum::middleware::{from_fn, Next};
+    use axum::Router;
+    use axum_reverse_proxy::ReverseProxy;
+    use std::net::SocketAddr;
+    use tower::ServiceExt;
+    use wiremock::matchers::any;
+    use wiremock::{Mock, MockServer, ResponseTemplate};
+
+    /// Send one request through a proxy built exactly like the Grafana /
+    /// Alertmanager routers (`proxy_policy()` + `apply_forwarded_headers`
+    /// middleware in front) and return the headers the upstream received.
+    async fn upstream_headers(
+        trust: bool,
+        peer: SocketAddr,
+        client_headers: &[(&str, &str)],
+    ) -> wiremock::http::HeaderMap {
+        let upstream = MockServer::start().await;
+        Mock::given(any())
+            .respond_with(ResponseTemplate::new(200))
+            .mount(&upstream)
+            .await;
+
+        let app: Router =
+            Router::from(ReverseProxy::new("/p", upstream.uri()).with_policy(proxy_policy()))
+                .layer(from_fn(move |req: Request<Body>, next: Next| async move {
+                    let (mut parts, body) = req.into_parts();
+                    let real_ip = crate::http::auth::client_ip(&parts, trust).unwrap_or(peer.ip());
+                    apply_forwarded_headers(&mut parts.headers, real_ip, trust);
+                    next.run(Request::from_parts(parts, body)).await
+                }));
+
+        let mut builder = Request::builder()
+            .uri("/p/x")
+            .header("host", "meshmon.example");
+        for (k, v) in client_headers {
+            builder = builder.header(*k, *v);
+        }
+        let mut req = builder.body(Body::empty()).unwrap();
+        req.extensions_mut().insert(ConnectInfo(peer));
+        let resp = app.oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), StatusCode::OK);
+
+        let received = upstream.received_requests().await.expect("recording on");
+        assert_eq!(received.len(), 1);
+        received[0].headers.clone()
+    }
+
+    fn header_values(h: &wiremock::http::HeaderMap, name: &str) -> Vec<String> {
+        h.get_all(name)
+            .iter()
+            .map(|v| v.to_str().unwrap().to_owned())
+            .collect()
+    }
+
+    #[tokio::test]
+    async fn proxy_forwards_trusted_chain_unchanged() {
+        let peer: SocketAddr = "10.0.0.9:4000".parse().unwrap();
+        let h =
+            upstream_headers(true, peer, &[("x-forwarded-for", "198.51.100.1, 10.0.0.1")]).await;
+        assert_eq!(
+            header_values(&h, "x-forwarded-for"),
+            ["198.51.100.1, 10.0.0.1"],
+            "the inbound chain is authoritative: no TCP peer appended"
+        );
+        assert_eq!(header_values(&h, "x-real-ip"), ["198.51.100.1"]);
+        assert!(h.get("forwarded").is_none(), "no proxy-built Forwarded");
+        assert!(h.get("x-forwarded-host").is_none());
+    }
+
+    #[tokio::test]
+    async fn proxy_replaces_untrusted_chain_with_peer() {
+        let peer: SocketAddr = "203.0.113.7:4000".parse().unwrap();
+        let h = upstream_headers(
+            false,
+            peer,
+            &[("x-forwarded-for", "1.2.3.4"), ("forwarded", "for=1.2.3.4")],
+        )
+        .await;
+        assert_eq!(header_values(&h, "x-forwarded-for"), ["203.0.113.7"]);
+        assert_eq!(header_values(&h, "x-real-ip"), ["203.0.113.7"]);
+        assert!(h.get("forwarded").is_none(), "inbound Forwarded dropped");
+        assert!(h.get("x-forwarded-host").is_none());
+    }
 
     #[test]
     fn strip_removes_all_webauth_variants() {

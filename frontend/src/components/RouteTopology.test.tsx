@@ -207,11 +207,13 @@ describe("RouteTopology accessibility", () => {
 function makeWrapper() {
   let seedRef: ((entries: Iterable<HostnameSeedEntry>) => void) | null = null;
 
+  // biome-ignore lint/correctness/noComponentHookFactories: test wrapper intentionally closes over the per-test QueryClient / hook handle; the wrapper identity is stable for the lifetime of one test.
   function Capture({ children }: { children: ReactNode }) {
     seedRef = useSeedHostnames();
     return <>{children}</>;
   }
 
+  // biome-ignore lint/correctness/noComponentHookFactories: test wrapper intentionally closes over the per-test QueryClient / hook handle; the wrapper identity is stable for the lifetime of one test.
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <IpHostnameProvider>

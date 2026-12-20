@@ -47,12 +47,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.94"
+          toolchain: "1.100"
           components: clippy, rustfmt
 
       - name: Install mold linker
@@ -116,12 +116,12 @@ jobs:
     needs: rust-lint
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.94"
+          toolchain: "1.100"
 
       - name: Install mold linker
         run: sudo apt-get update && sudo apt-get install -y mold
@@ -143,7 +143,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # rhysd/actionlint publishes only patch tags — no floating v1.
       - name: Run actionlint
@@ -154,7 +154,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: yamllint
         # karancode/yamllint-github-action only ships patch tags — no floating v2/v3.
@@ -169,7 +169,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: shellcheck
         uses: ludeeus/action-shellcheck@2.0.0
@@ -187,12 +187,12 @@ jobs:
         working-directory: frontend
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "26"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -225,12 +225,12 @@ jobs:
     needs: [rust-lint, rust-test, frontend]
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "26"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -245,7 +245,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.94"
+          toolchain: "1.100"
 
       - name: Install mold linker
         run: sudo apt-get update && sudo apt-get install -y mold
@@ -281,7 +281,7 @@ jobs:
           fi
 
       - name: Upload binary
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: meshmon-service-linux-x86_64
           path: target/release/meshmon-service
@@ -294,12 +294,12 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: "1.94"
+          toolchain: "1.100"
 
       - name: Install system deps (mold linker, argon2 CLI)
         run: sudo apt-get update && sudo apt-get install -y mold argon2
@@ -341,10 +341,10 @@ jobs:
         run: |
           ver=$(docker compose version --short)
           echo "compose version: $ver"
-          printf '%s\n' "$ver" "2.34.0" | sort -V | head -1 | grep -qx "2.34.0" || {
+          if [ "$(printf '%s\n' "$ver" "2.34.0" | sort -V | head -1)" != "2.34.0" ]; then
             echo "::error ::compose $ver < 2.34.0; COMPOSE_BAKE unsupported"
             exit 1
-          }
+          fi
 
       - name: cargo xtask test-e2e
         env:
@@ -362,7 +362,7 @@ jobs:
 
       - name: Upload compose logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: compose-logs
           path: compose-logs.txt

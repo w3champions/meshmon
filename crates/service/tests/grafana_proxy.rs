@@ -13,7 +13,7 @@ mod common;
 
 const GRAFANA_IMAGE: &str = "grafana/grafana";
 /// Must match (or be <=) `GRAFANA_TAG` in `deploy/versions.env`.
-const GRAFANA_TAG_FALLBACK: &str = "13.0.10";
+const GRAFANA_TAG_FALLBACK: &str = "13.4.0";
 
 fn grafana_tag() -> String {
     std::env::var("GRAFANA_TAG").unwrap_or_else(|_| GRAFANA_TAG_FALLBACK.to_owned())
@@ -82,10 +82,9 @@ async fn grafana_proxy_requires_session() {
         .unwrap();
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 
-    // Regression guard: the bare-root `/grafana/` registration must
-    // also sit behind `login_required!`. If the explicit `route_service`
-    // ever ends up outside the auth layer, unauthenticated probes would
-    // leak the Grafana landing page.
+    // Regression guard: the bare-root `/grafana/` route must also sit
+    // behind `login_required!`. If it ever ended up outside the auth
+    // layer, unauthenticated probes would leak the Grafana landing page.
     let app = meshmon_service::http::router(state);
     let resp = app
         .oneshot(with_peer(
@@ -167,11 +166,10 @@ async fn grafana_proxy_strips_client_webauth_header() {
 
 #[tokio::test]
 async fn grafana_proxy_root_reaches_grafana() {
-    // Regression guard: axum 0.8's `Router::nest` does not match the bare
-    // trailing-slash `/grafana/` unless we register it explicitly
-    // alongside the `ReverseProxy::into::<Router>` mount (see
-    // `grafana_proxy::build_router`). Without that route, the request
-    // falls through to the embedded meshmon SPA fallback. Grafana redirects
+    // Regression guard: the proxy router must serve the bare trailing-slash
+    // `/grafana/` (see `grafana_proxy::build_router`). Without that route,
+    // the request falls through to the embedded meshmon SPA fallback.
+    // Grafana redirects
     // the bare base path to its login page via a `Location` header, which
     // is the canonical proof that traffic actually reached Grafana. (A
     // `/login` 302 would be ambiguous because meshmon's SPA also owns

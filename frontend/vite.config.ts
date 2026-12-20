@@ -18,8 +18,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "src"),
-      "@grafana": path.resolve(__dirname, "../grafana"),
+      "@": path.resolve(import.meta.dirname, "src"),
+      "@grafana": path.resolve(import.meta.dirname, "../grafana"),
     },
   },
   build: {
@@ -35,7 +35,7 @@ export default defineConfig({
     // meshmon repo root explicitly so `import ... from "@grafana/..."`
     // works under `vite dev` as well as `vite build`.
     fs: {
-      allow: [path.resolve(__dirname, "..")],
+      allow: [path.resolve(import.meta.dirname, "..")],
     },
     proxy: {
       // `changeOrigin: true` matches the other proxied prefixes for

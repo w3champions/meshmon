@@ -43,7 +43,16 @@ pub fn load_rustls_config(
             reason: format!("no PEM private key in {}", key_path.display()),
         })?;
 
-    let mut config = ServerConfig::builder()
+    // Pin the aws-lc-rs provider (the `tokio-rustls` default) explicitly:
+    // `ServerConfig::builder()` is deprecated because it depends on a
+    // process-wide default that is ambiguous once several rustls
+    // providers are linked into the same binary.
+    let provider = Arc::new(tokio_rustls::rustls::crypto::aws_lc_rs::default_provider());
+    let mut config = ServerConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .map_err(|e| BootError::Tls {
+            reason: format!("select TLS protocol versions: {e}"),
+        })?
         .with_no_client_auth()
         .with_single_cert(certs, key)
         .map_err(|e| BootError::Tls {

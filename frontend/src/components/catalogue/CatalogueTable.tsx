@@ -1,10 +1,11 @@
 import {
   type Column,
   type ColumnDef,
+  type ColumnVisibilityState,
+  columnVisibilityFeature,
   flexRender,
-  getCoreRowModel,
-  useReactTable,
-  type VisibilityState,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { RefreshCw, Settings2 } from "lucide-react";
@@ -135,12 +136,21 @@ function columnTrack(columnId: string): string {
 }
 
 /**
+ * Table v9 tree-shakes by feature: this table only needs column
+ * visibility (sorting is server-side; rows come from the core model).
+ */
+const catalogueFeatures = tableFeatures({ columnVisibilityFeature });
+type CatalogueFeatures = typeof catalogueFeatures;
+
+/**
  * CSS grid-template-columns value shared by the header and the
  * virtualized body. Emits one track per visible column in the
  * configured order so header cells and row cells line up visually
  * while the table as a whole flexes with the viewport.
  */
-function buildGridTemplate(columns: ReadonlyArray<Column<CatalogueEntry, unknown>>): string {
+function buildGridTemplate(
+  columns: ReadonlyArray<Column<CatalogueFeatures, CatalogueEntry, unknown>>,
+): string {
   return columns.map((col) => columnTrack(col.id)).join(" ");
 }
 
@@ -212,16 +222,16 @@ function loadStoredVisibility(): Record<string, boolean> | null {
   }
 }
 
-function saveVisibility(state: VisibilityState): void {
+function saveVisibility(state: ColumnVisibilityState): void {
   // Persist the full map so later reads can distinguish "column missing from
   // saved state" (falls back to compile-time default on hydration) from
   // "column explicitly hidden" (stored as `false`).
   localStorage.setItem(LS_KEY, JSON.stringify(state));
 }
 
-function getInitialVisibility(): VisibilityState {
+function getInitialVisibility(): ColumnVisibilityState {
   const stored = loadStoredVisibility();
-  const result: VisibilityState = {};
+  const result: ColumnVisibilityState = {};
 
   for (const col of DEFAULT_VISIBLE) {
     result[col] = stored && col in stored ? stored[col] : true;
@@ -260,7 +270,7 @@ function ariaSortForColumn(
  * All columns except Actions. Actions is kept separate so it can always be
  * appended last — even when optional columns are toggled on.
  */
-function buildNonActionColumns(): ColumnDef<CatalogueEntry>[] {
+function buildNonActionColumns(): ColumnDef<CatalogueFeatures, CatalogueEntry>[] {
   return [
     {
       id: "ip",
@@ -414,7 +424,9 @@ function buildNonActionColumns(): ColumnDef<CatalogueEntry>[] {
 }
 
 /** The Actions column — always rendered last regardless of optional column state. */
-function buildActionsColumn(onReenrich: (id: string) => void): ColumnDef<CatalogueEntry> {
+function buildActionsColumn(
+  onReenrich: (id: string) => void,
+): ColumnDef<CatalogueFeatures, CatalogueEntry> {
   return {
     id: "actions",
     header: "Actions",
@@ -442,7 +454,9 @@ function buildActionsColumn(onReenrich: (id: string) => void): ColumnDef<Catalog
  * Assembles the full column list with Actions pinned to the rightmost position,
  * regardless of which optional columns are visible.
  */
-function buildColumns(onReenrich: (id: string) => void): ColumnDef<CatalogueEntry>[] {
+function buildColumns(
+  onReenrich: (id: string) => void,
+): ColumnDef<CatalogueFeatures, CatalogueEntry>[] {
   return [...buildNonActionColumns(), buildActionsColumn(onReenrich)];
 }
 
@@ -462,7 +476,8 @@ export function CatalogueTable({
   onReenrich,
   className,
 }: CatalogueTableProps) {
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(getInitialVisibility);
+  const [columnVisibility, setColumnVisibility] =
+    useState<ColumnVisibilityState>(getInitialVisibility);
 
   // Persist visibility changes to localStorage
   useEffect(() => {
@@ -471,12 +486,12 @@ export function CatalogueTable({
 
   const columns = useMemo(() => buildColumns(onReenrich), [onReenrich]);
 
-  const table = useReactTable({
+  const table = useTable({
+    features: catalogueFeatures,
     data: rows,
     columns,
     state: { columnVisibility },
     onColumnVisibilityChange: setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   // Visible columns in the configured order. react-table owns column

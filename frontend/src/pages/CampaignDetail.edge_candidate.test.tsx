@@ -553,7 +553,7 @@ describe("CampaignDetail edge_candidate — Settings tab", () => {
 
     await screen.findByRole("heading", { name: /edge campaign/i });
 
-    expect(screen.getByRole("group", { name: /evaluation mode/i })).toBeInTheDocument();
+    expect(screen.getByRole("radiogroup", { name: /evaluation mode/i })).toBeInTheDocument();
 
     const edgeCandidateToggle = screen.getByRole("radio", { name: /edge candidate/i });
     expect(edgeCandidateToggle).toBeInTheDocument();

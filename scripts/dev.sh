@@ -197,7 +197,7 @@ fi
 # Most commonly a stray `cargo run` from a prior dev.sh that didn't
 # fully clean up — cargo would then bind-fail inside the tmux pane and
 # the pane would close before you could read the error.
-if lsof -iTCP:"$SERVICE_PORT" -sTCP:LISTEN -n -P 2>/dev/null | grep -q LISTEN; then
+if grep -q LISTEN < <(lsof -iTCP:"$SERVICE_PORT" -sTCP:LISTEN -n -P 2>/dev/null); then
     echo "[dev.sh] ERROR: port $SERVICE_PORT is already in use:" >&2
     lsof -iTCP:"$SERVICE_PORT" -sTCP:LISTEN -n -P >&2 || true
     echo "[dev.sh]   kill the offender (\`lsof -ti :$SERVICE_PORT | xargs -r kill -9\`) or override MESHMON_DEV_SERVICE_PORT." >&2
@@ -207,7 +207,7 @@ fi
 # Defensive: fail fast if something else already owns the dev DB
 # port. Most commonly a stray `meshmon-db` from a prior dev.sh that
 # didn't fully clean up, or a system Postgres squatting on the slot.
-if lsof -iTCP:15432 -sTCP:LISTEN -n -P 2>/dev/null | grep -q LISTEN; then
+if grep -q LISTEN < <(lsof -iTCP:15432 -sTCP:LISTEN -n -P 2>/dev/null); then
     echo "[dev.sh] ERROR: port 15432 (dev Postgres) is already in use:" >&2
     lsof -iTCP:15432 -sTCP:LISTEN -n -P >&2 || true
     echo "[dev.sh]   stop the offender (e.g. \`docker rm -f meshmon-db\`) or free the port." >&2
@@ -360,8 +360,8 @@ if [[ "$USE_TMUX" == "1" ]]; then
     # caller's session.
     if [[ "$NESTED_TMUX" == "1" ]]; then
         SPLIT_TARGET="$TMUX_WINDOW"
-        tmux list-windows -F '#{window_id}' -t "${TMUX_WINDOW%%:*}" 2>/dev/null \
-            | grep -qx "${TMUX_WINDOW##*:}" || {
+        grep -qx "${TMUX_WINDOW##*:}" \
+            < <(tmux list-windows -F '#{window_id}' -t "${TMUX_WINDOW%%:*}" 2>/dev/null) || {
             echo "[dev.sh] ERROR: tmux window $TMUX_WINDOW died before splits could be applied." >&2
             echo "[dev.sh]   Usually means the service pane exited on startup (config error, port in use, DB unreachable)." >&2
             echo "[dev.sh]   Re-run with MESHMON_DEV_TMUX=0 to see the error inline." >&2
@@ -397,8 +397,9 @@ if [[ "$USE_TMUX" == "1" ]]; then
         # Nested mode: caller is already attached to the session, so we
         # just block until the window closes. A simple wait loop is
         # enough — cleanup handles the teardown regardless.
-        while tmux list-windows -F '#{window_id}' \
-            -t "${TMUX_WINDOW%%:*}" 2>/dev/null | grep -qx "${TMUX_WINDOW##*:}"; do
+        while grep -qx "${TMUX_WINDOW##*:}" \
+            < <(tmux list-windows -F '#{window_id}' \
+                -t "${TMUX_WINDOW%%:*}" 2>/dev/null); do
             sleep 1
         done
     else

@@ -192,7 +192,7 @@ pub async fn paste(
     // `login_required!` guarantees authentication before the handler
     // runs; `None` here would imply a router-wiring regression. Mirror
     // the defensive pattern used in `http::session::session`.
-    let Some(principal) = auth_session.user.as_ref() else {
+    let Some(principal) = auth_session.user().await else {
         return (StatusCode::UNAUTHORIZED, "not authenticated").into_response();
     };
 

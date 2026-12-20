@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use meshmon_protocol::{Protocol, Target};
 use rand::rngs::SmallRng;
-use rand::{Rng, SeedableRng};
+use rand::{RngExt, SeedableRng};
 use surge_ping::{PingSequence, SurgeError};
 use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;

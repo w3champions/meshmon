@@ -182,6 +182,7 @@ function renderBody(
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
 
+  // biome-ignore lint/correctness/noComponentHookFactories: test wrapper intentionally closes over the per-test QueryClient / hook handle; the wrapper identity is stable for the lifetime of one test.
   function Wrapper({ children }: { children: ReactNode }) {
     return (
       <QueryClientProvider client={client}>

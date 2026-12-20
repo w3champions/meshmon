@@ -16,11 +16,10 @@
 //! not want to maintain. Other fields are left to the geo / ASN
 //! providers.
 //!
-//! # whois-rust 1.6 API note
+//! # whois-rust usage
 //!
-//! The 1.6 release of `whois-rust` does not expose a bundled servers
-//! JSON (no `WHOIS_SERVERS_JSON` constant), and its `lookup` method is
-//! blocking (TCP sockets from `std::net`). We therefore:
+//! The blocking `lookup` method of `whois-rust` uses TCP sockets from
+//! `std::net`, and the provider queries IP addresses only. It therefore:
 //!
 //! - Construct the handle via [`whois_rust::WhoIs::from_host`] pointing
 //!   at `whois.arin.net`. The inner `lookup_inner` function follows
@@ -32,7 +31,7 @@
 //!
 //! # Blocking thread budget
 //!
-//! `whois_rust` 1.6 applies its socket timeout per TCP hop, and the
+//! `whois_rust` applies its socket timeout per TCP hop, and the
 //! default referral follow count is 2 — so a pathological lookup hits
 //! `3 × timeout` (one initial server + up to two referrals) before the
 //! blocking task returns. We override the library's 60s default with
@@ -63,7 +62,7 @@ const DEFAULT_WHOIS_HOST: &str = "whois.arin.net";
 
 /// Per-hop socket timeout applied to each WHOIS TCP connection.
 ///
-/// `whois_rust` 1.6 defaults to 60s per hop and will follow up to two
+/// `whois_rust` defaults to 60s per hop and will follow up to two
 /// `ReferralServer` redirects, so an unresponsive chain can stall the
 /// blocking task for ~180s before it returns. We clamp the per-hop
 /// timeout to 10s, which still gives a healthy registry plenty of time
@@ -92,10 +91,9 @@ pub struct WhoisProvider {
 impl WhoisProvider {
     /// Build a provider rooted at [`DEFAULT_WHOIS_HOST`].
     ///
-    /// The 1.6 release of `whois-rust` does not ship a bundled TLD→server
-    /// map, but we only query IPs here, so a single seed server is
-    /// sufficient — the library follows `ReferralServer` /
-    /// `Whois Server` hints on the response automatically.
+    /// Only IPs are queried, so a single seed server is sufficient: the
+    /// library follows `ReferralServer` / `Whois Server` hints on the
+    /// response automatically.
     pub fn new() -> Result<Self, EnrichmentError> {
         let inner = WhoIs::from_host(DEFAULT_WHOIS_HOST)
             .map_err(|e| EnrichmentError::Permanent(format!("whois handle init failed: {e}")))?;
@@ -135,10 +133,11 @@ impl EnrichmentProvider for WhoisProvider {
                 // HostError (host-string parse failure), and MapError
                 // (internal library invariant violation) are all
                 // structural — retrying won't make the response
-                // well-formed.
-                whois_rust::WhoIsError::SerdeJsonError(_)
-                | whois_rust::WhoIsError::HostError(_)
-                | whois_rust::WhoIsError::MapError(_) => EnrichmentError::Permanent(e.to_string()),
+                // well-formed. `WhoIsError` is `#[non_exhaustive]`, so the
+                // catch-all arm also covers any variant added later (the
+                // async-only `Elapsed` variant is not reachable through
+                // the blocking `lookup` used here).
+                _ => EnrichmentError::Permanent(e.to_string()),
             })
         })
         .await

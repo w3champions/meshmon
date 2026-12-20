@@ -125,7 +125,7 @@
 pub mod grpc_harness;
 
 use async_trait::async_trait;
-use ctor::dtor;
+use dtor::dtor;
 use futures::Stream;
 use meshmon_service::catalogue::model::Field;
 use meshmon_service::config::Config;
@@ -440,7 +440,7 @@ pub async fn shared_migrated_pool() -> PgPool {
 /// (`docker rm -f <id>`) or CI cleanup. There is no `Drop` impl on
 /// [`TestDb`] for the owned-container variant — `ContainerAsync`'s async
 /// teardown is unreliable from a synchronous `Drop`, and the
-/// [`cleanup_shared_container`] `#[ctor::dtor]` only reaps the shared
+/// [`cleanup_shared_container`] `#[dtor]` only reaps the shared
 /// container (not owned ones). This is why `own_container()` should be
 /// used sparingly — panic-leak risk is the cost of cluster-state
 /// isolation.
@@ -482,7 +482,7 @@ pub async fn own_container() -> TestDb {
 /// through `libc::exit`, which doesn't keep async executors alive).
 ///
 /// No-op in `DATABASE_URL` override mode (the inner `Option` is `None`).
-#[dtor]
+#[dtor(unsafe)]
 fn cleanup_shared_container() {
     let Some(shared) = SHARED.get() else { return };
     let guard = shared
@@ -1727,7 +1727,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             .await
             .expect("collect body bytes");
         serde_json::from_slice::<T>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a `GET` and return the raw status + body string. The raw
@@ -1795,7 +1795,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             .await
             .expect("collect body bytes");
         serde_json::from_slice::<T>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a body-less `POST` and deserialize the response body into
@@ -1830,7 +1830,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             .await
             .expect("collect body bytes");
         serde_json::from_slice::<T>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a body-less `POST` and return the raw status + body string.
@@ -1951,7 +1951,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             .await
             .expect("collect body bytes");
         serde_json::from_slice::<T>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a `POST` with a JSON body, assert the response status equals
@@ -1992,7 +1992,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             String::from_utf8_lossy(&bytes),
         );
         serde_json::from_slice::<serde_json::Value>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a `GET`, assert the response status equals `expected_status`,
@@ -2025,7 +2025,7 @@ udp_probe_secret = "{TEST_UDP_PROBE_SECRET_TOML}"
             String::from_utf8_lossy(&bytes),
         );
         serde_json::from_slice::<serde_json::Value>(&bytes)
-            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", &bytes))
+            .unwrap_or_else(|e| panic!("decode {path} body: {e}; raw = {:?}", bytes))
     }
 
     /// Fire a `DELETE` and return the raw status + body string. The raw

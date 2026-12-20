@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use meshmon_protocol::AgentCommandServer;
 use meshmon_revtunnel::TunnelClient;
-use rand::Rng;
+use rand::RngExt;
 use tokio::sync::Notify;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;

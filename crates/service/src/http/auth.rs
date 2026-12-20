@@ -12,6 +12,7 @@
 
 use crate::config::Config;
 use arc_swap::ArcSwap;
+use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use axum_login::{AuthUser as AxumAuthUser, AuthnBackend, UserId};
 use serde::{Deserialize, Serialize};
@@ -285,13 +286,13 @@ impl AuthnBackend for ConfigAuthBackend {
     }
 }
 
-/// Blocking password verify. Uses argon2's internal `password-hash` 0.5
-/// re-export (the workspace has `password-hash` 0.6 for config-parse
-/// validation, but `argon2::PasswordVerifier::verify_password` takes a
-/// 0.5 `PasswordHash`).
+/// Blocking password verify. argon2 0.6 shares the workspace's
+/// `password-hash` 0.6, so the PHC parsing here and in `config.rs` use
+/// the same `phc::PasswordHash`.
 fn verify_password(plaintext: &str, phc: &str) -> bool {
-    use argon2::password_hash::{PasswordHash, PasswordVerifier};
     use argon2::Argon2;
+    use password_hash::phc::PasswordHash;
+    use password_hash::PasswordVerifier;
     match PasswordHash::new(phc) {
         Ok(parsed) => Argon2::default()
             .verify_password(plaintext.as_bytes(), &parsed)
@@ -331,8 +332,47 @@ async fn dummy_verify(password: String) {
     }
 }
 
-/// Type alias for the concrete `AuthSession` wired through the service.
-pub type AuthSession = axum_login::AuthSession<ConfigAuthBackend>;
+/// Request extractor for the authenticated session wired through the service.
+///
+/// Wraps [`axum_login::AuthSession`] (reachable through `Deref`, so
+/// `user()`, `authenticate()`, `login()` and `logout()` work as usual)
+/// and additionally exposes the underlying [`tower_sessions::Session`],
+/// which `axum_login::AuthSession` does not expose: the hostname
+/// enrichment keys its per-caller work on the session id (see
+/// `hostname::session_id_from_auth`).
+pub struct AuthSession {
+    inner: axum_login::AuthSession<ConfigAuthBackend>,
+    /// The caller's tower-sessions handle (same session the auth layer uses).
+    pub session: tower_sessions::Session,
+}
+
+impl std::ops::Deref for AuthSession {
+    type Target = axum_login::AuthSession<ConfigAuthBackend>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.inner
+    }
+}
+
+impl<S: Send + Sync> FromRequestParts<S> for AuthSession {
+    type Rejection = (axum::http::StatusCode, &'static str);
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let inner =
+            axum_login::AuthSession::<ConfigAuthBackend>::from_request_parts(parts, state).await?;
+        // The session layer stores the `Session` handle in the request
+        // extensions (same lookup tower-sessions' own extractor performs).
+        let session = parts
+            .extensions
+            .get::<tower_sessions::Session>()
+            .cloned()
+            .ok_or((
+                axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+                "Can't extract session. Is `SessionManagerLayer` enabled?",
+            ))?;
+        Ok(Self { inner, session })
+    }
+}
 
 /// POST `/api/auth/login` — authenticate and issue a session cookie.
 ///
@@ -352,7 +392,7 @@ pub type AuthSession = axum_login::AuthSession<ConfigAuthBackend>;
 )]
 #[tracing::instrument(skip_all, fields(username = %creds.username))]
 pub async fn login(
-    mut auth_session: AuthSession,
+    auth_session: AuthSession,
     axum::Json(creds): axum::Json<LoginRequest>,
 ) -> axum::response::Response {
     use axum::http::StatusCode;
@@ -406,7 +446,7 @@ pub async fn login(
     )
 )]
 #[tracing::instrument(skip_all)]
-pub async fn logout(mut auth_session: AuthSession) -> axum::response::Response {
+pub async fn logout(auth_session: AuthSession) -> axum::response::Response {
     use axum::http::StatusCode;
     use axum::response::IntoResponse;
 

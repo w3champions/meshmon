@@ -36,11 +36,30 @@ if (typeof window !== "undefined" && typeof window.ResizeObserver === "undefined
   (window as any).ResizeObserver = ResizeObserverStub;
 }
 
-// `@tanstack/virtual-core` reads `offsetWidth` / `offsetHeight` on the
-// scroll element (see `getRect` in the package). jsdom leaves both at 0,
-// which collapses the virtualizer's viewport to nothing and prevents
-// rows from ever committing. Override the getters so the scroll element
-// reports a plausible viewport under tests.
+// `@tanstack/virtual-core` reads `clientWidth` / `clientHeight` on the
+// scroll element (see `getRect` in the package; older releases read
+// `offsetWidth` / `offsetHeight`). jsdom leaves all four at 0, which
+// collapses the virtualizer's viewport to nothing and prevents rows from
+// ever committing. Override the getters so the scroll element reports a
+// plausible viewport under tests.
+if (typeof Element !== "undefined") {
+  const originalClientWidth = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth");
+  const originalClientHeight = Object.getOwnPropertyDescriptor(Element.prototype, "clientHeight");
+  Object.defineProperty(Element.prototype, "clientWidth", {
+    configurable: true,
+    get() {
+      const orig = originalClientWidth?.get?.call(this);
+      return typeof orig === "number" && orig > 0 ? orig : 1024;
+    },
+  });
+  Object.defineProperty(Element.prototype, "clientHeight", {
+    configurable: true,
+    get() {
+      const orig = originalClientHeight?.get?.call(this);
+      return typeof orig === "number" && orig > 0 ? orig : 800;
+    },
+  });
+}
 if (typeof HTMLElement !== "undefined") {
   const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
   const originalOffsetHeight = Object.getOwnPropertyDescriptor(

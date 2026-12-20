@@ -64,6 +64,14 @@ vi.mock("@/components/map/DrawMap", () => ({
   DrawMap: () => <div data-testid="draw-map-stub" />,
 }));
 
+// `EntryDrawer` mounts `LocationPicker`, a real Leaflet map. Its zoom
+// transition timer fires after the map is removed on unmount and throws an
+// uncaught `_leaflet_pos` TypeError under jsdom, so stub it like the other
+// Leaflet-backed children.
+vi.mock("@/components/map/LocationPicker", () => ({
+  LocationPicker: () => <div data-testid="location-picker-stub" />,
+}));
+
 // CatalogueClusterDialog renders real Radix Dialog which plays poorly with
 // certain jsdom Portal targeting; stub to a minimal surface that exposes
 // open state + filters so the test can assert the wiring.

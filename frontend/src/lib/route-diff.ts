@@ -3,12 +3,7 @@ import type { components } from "@/api/schema.gen";
 type HopJson = components["schemas"]["HopJson"];
 
 export type HopChangeKind =
-  | "unchanged"
-  | "ip_changed"
-  | "latency_changed"
-  | "both_changed"
-  | "added"
-  | "removed";
+  "unchanged" | "ip_changed" | "latency_changed" | "both_changed" | "added" | "removed";
 
 export interface HopDiff {
   position: number;

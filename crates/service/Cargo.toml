@@ -40,7 +40,7 @@ futures-util = { workspace = true }
 # Default features pull in `earcut`/`spade` triangulation which has
 # build issues on our toolchain and isn't needed for `Contains` — keep
 # the dependency lean via `default-features = false`.
-geo = { version = "0.33", default-features = false }
+geo = { version = "0.34", default-features = false }
 governor = { workspace = true }
 hickory-resolver = { workspace = true }
 hyper = { workspace = true }
@@ -88,14 +88,14 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 bytes = { workspace = true }
-ctor = { workspace = true }
+dtor = { workspace = true }
 # `stream` feature (off by default in workspace) enables
 # `reqwest::Response::bytes_stream` for the SSE E2E harness. Kept as a
 # dev-only knob so the service binary's reqwest bundle stays minimal.
 reqwest = { workspace = true, features = ["stream"] }
 meshmon-agent = { path = "../agent" }
 meshmon-revtunnel = { path = "../revtunnel" }
-metrics-util = "0.20"
+metrics-util = "0.21"
 prost = { workspace = true }
 snap = { workspace = true }
 testcontainers = { workspace = true }

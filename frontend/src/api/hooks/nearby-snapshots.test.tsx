@@ -82,9 +82,15 @@ describe("useNearbySnapshots", () => {
     );
     await waitFor(() => expect(result.current.snapshots.map((s) => s.id)).toEqual([1, 2, 3]));
 
+    // The hook widens its window (new query key) while fewer than three
+    // neighbours sit on either side of the anchor, so `snapshots` can
+    // briefly empty out again after the first page lands. Poll instead of
+    // asserting on the first settled render.
     const target = Date.UTC(2026, 3, 17, 9, 13, 29);
-    expect(result.current.findClosest(target)?.id).toBe(3);
-    expect(result.current.findClosest(Date.UTC(2026, 3, 17, 9, 10, 59))?.id).toBe(1);
+    await waitFor(() => expect(result.current.findClosest(target)?.id).toBe(3));
+    await waitFor(() =>
+      expect(result.current.findClosest(Date.UTC(2026, 3, 17, 9, 10, 59))?.id).toBe(1),
+    );
   });
 
   test("getNeighbors returns the time-order prev/next for an id", async () => {
@@ -107,13 +113,18 @@ describe("useNearbySnapshots", () => {
     );
     await waitFor(() => expect(result.current.snapshots.map((s) => s.id)).toEqual([1, 2, 3]));
 
-    const neighbors = result.current.getNeighbors(2);
-    expect(neighbors.prev?.id).toBe(1);
-    expect(neighbors.next?.id).toBe(3);
+    // See the note in the findClosest test: poll across the window widening.
+    await waitFor(() => {
+      const neighbors = result.current.getNeighbors(2);
+      expect(neighbors.prev?.id).toBe(1);
+      expect(neighbors.next?.id).toBe(3);
+    });
 
-    const edge = result.current.getNeighbors(1);
-    expect(edge.prev).toBeUndefined();
-    expect(edge.next?.id).toBe(2);
+    await waitFor(() => {
+      const edge = result.current.getNeighbors(1);
+      expect(edge.prev).toBeUndefined();
+      expect(edge.next?.id).toBe(2);
+    });
   });
 
   test("does not fetch or widen while enabled is false", async () => {
