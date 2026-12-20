@@ -23,8 +23,8 @@
 
 use crate::http::auth::{self, AuthSession};
 use crate::http::proxy_common::{
-    apply_forwarded_headers, strip_client_webauth_headers, strip_session_cookie,
-    upstream_missing_response, VIA_PSEUDONYM,
+    apply_forwarded_headers, proxy_policy, strip_client_webauth_headers, strip_session_cookie,
+    upstream_missing_response,
 };
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, State};
@@ -33,7 +33,7 @@ use axum::http::Request;
 use axum::middleware::{from_fn_with_state, Next};
 use axum::response::{IntoResponse, Response};
 use axum::Router;
-use axum_reverse_proxy::{ProxyPolicy, ReverseProxy};
+use axum_reverse_proxy::ReverseProxy;
 use std::net::SocketAddr;
 
 /// URL prefix at which the Grafana reverse proxy is mounted. Must match
@@ -54,17 +54,14 @@ pub fn build_router(state: AppState) -> Router<AppState> {
         return unconfigured_router(state);
     };
 
-    // Since axum-reverse-proxy 3 a non-root proxy registers `/grafana`,
-    // `/grafana/` and `/grafana/{*rest}` itself as explicit routes (it
-    // used to be a `Router::nest` fallback that missed the bare
-    // trailing-slash path), so the Grafana SPA entry point at
-    // `/grafana/` needs no extra registration. Hop-by-hop header
-    // hygiene is core proxy behaviour since 2.0; `with_via` keeps the
-    // `Via` emission and loop detection the former `Rfc9110Layer`
-    // default config provided. Symmetric with
-    // `alertmanager_proxy::build_router`.
+    // A non-root proxy registers `/grafana`, `/grafana/` and
+    // `/grafana/{*rest}` itself as explicit routes, so the Grafana SPA
+    // entry point at `/grafana/` needs no extra registration. Hop-by-hop
+    // header hygiene is core proxy behaviour; `proxy_policy()` adds `Via`
+    // handling and keeps forwarded-header control in `inject_grafana_headers`.
+    // Symmetric with `alertmanager_proxy::build_router`.
     let proxy: Router<AppState> = ReverseProxy::new(MOUNT_PREFIX, &upstream)
-        .with_policy(ProxyPolicy::new().with_via(VIA_PSEUDONYM))
+        .with_policy(proxy_policy())
         .into();
 
     proxy.layer(from_fn_with_state(state, inject_grafana_headers))

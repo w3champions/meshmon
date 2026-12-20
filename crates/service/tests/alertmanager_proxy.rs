@@ -85,10 +85,9 @@ async fn alertmanager_proxy_requires_session() {
         .unwrap();
     assert_eq!(resp.status(), StatusCode::UNAUTHORIZED);
 
-    // Regression guard: the bare-root `/alertmanager/` registration must
-    // also sit behind `login_required!`. If the explicit `route_service`
-    // ever ends up outside the auth layer, unauthenticated probes would
-    // leak the AM SPA root.
+    // Regression guard: the bare-root `/alertmanager/` route must also
+    // sit behind `login_required!`. If it ever ended up outside the auth
+    // layer, unauthenticated probes would leak the AM SPA root.
     let app = meshmon_service::http::router(state);
     let resp = app
         .oneshot(with_peer(
@@ -171,11 +170,10 @@ async fn alertmanager_proxy_root_serves_spa() {
         "AM SPA root must be served as HTML; content-type = {content_type}"
     );
 
-    // Regression guard: axum 0.8's `Router::nest` does not match the bare
-    // trailing-slash `/alertmanager/` unless we register it explicitly
-    // alongside the `ReverseProxy::into::<Router>` mount (see
-    // `alertmanager_proxy::build_router`). Without that route, the
-    // request falls through to the embedded meshmon SPA fallback and
+    // Regression guard: the proxy router must serve the bare trailing-slash
+    // `/alertmanager/` (see `alertmanager_proxy::build_router`). Without
+    // that route, the request falls through to the embedded meshmon SPA
+    // fallback and
     // returns `<title>meshmon</title>` — the frontend "View in
     // Alertmanager" link ends up rendering meshmon's 404 page. Assert on
     // AM-specific body content to detect that regression.

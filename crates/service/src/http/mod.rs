@@ -131,9 +131,9 @@ pub fn router(state: AppState) -> Router {
     // proxy middleware runs — identical posture to the `/api/*`
     // surface.
     //
-    // Router shape: since axum-reverse-proxy 3 a `ReverseProxy` with a
-    // non-root prefix converts (`impl From<ReverseProxy<_>> for Router<_>`)
-    // into a router of explicit routes — `/prefix`, `/prefix/` and
+    // Router shape: a `ReverseProxy` with a non-root prefix converts
+    // (`impl From<ReverseProxy<_>> for Router<_>`) into a router of
+    // explicit routes — `/prefix`, `/prefix/` and
     // `/prefix/{*rest}` — rather than a nested fallback. That is why
     // `.merge(grafana_proxy).merge(alertmanager_proxy)` composes cleanly
     // (the two prefixes do not overlap, and neither router sets a

@@ -1,7 +1,7 @@
 //! Session-authenticated reverse proxy for the bundled Alertmanager.
 //!
-//! Shares the `axum-reverse-proxy` + `ProxyPolicy::with_via` pattern with
-//! `grafana_proxy.rs`. Differences:
+//! Shares the `axum-reverse-proxy` + `proxy_common::proxy_policy` pattern
+//! with `grafana_proxy.rs`. Differences:
 //!   - No `X-WEBAUTH-USER` injection — Alertmanager has no `auth.proxy`
 //!     equivalent; edge session check + bridge isolation are the
 //!     entire auth surface.
@@ -22,8 +22,8 @@
 
 use crate::http::auth;
 use crate::http::proxy_common::{
-    apply_forwarded_headers, strip_client_webauth_headers, strip_session_cookie,
-    upstream_missing_response, VIA_PSEUDONYM,
+    apply_forwarded_headers, proxy_policy, strip_client_webauth_headers, strip_session_cookie,
+    upstream_missing_response,
 };
 use crate::state::AppState;
 use axum::extract::{ConnectInfo, State};
@@ -31,7 +31,7 @@ use axum::http::Request;
 use axum::middleware::{from_fn_with_state, Next};
 use axum::response::Response;
 use axum::Router;
-use axum_reverse_proxy::{ProxyPolicy, ReverseProxy};
+use axum_reverse_proxy::ReverseProxy;
 use std::net::SocketAddr;
 
 /// Path prefix where the bundled Alertmanager is mounted.
@@ -51,16 +51,14 @@ pub fn build_router(state: AppState) -> Router<AppState> {
         return unconfigured_router(state);
     };
 
-    // Since axum-reverse-proxy 3 a non-root proxy registers
-    // `/alertmanager`, `/alertmanager/` and `/alertmanager/{*rest}`
-    // itself as explicit routes (it used to be a `Router::nest` fallback
-    // that missed the bare trailing-slash path, which sent users clicking
-    // "View in Alertmanager" to meshmon's 404 page), so no extra
-    // registration is needed. Hop-by-hop header hygiene is core proxy
-    // behaviour since 2.0; `with_via` keeps the `Via` emission and loop
-    // detection the former `Rfc9110Layer` default config provided.
+    // A non-root proxy registers `/alertmanager`, `/alertmanager/` and
+    // `/alertmanager/{*rest}` itself as explicit routes, so the bare
+    // trailing-slash path behind the "View in Alertmanager" link reaches
+    // Alertmanager rather than meshmon's 404 page. Hop-by-hop header
+    // hygiene is core proxy behaviour; `proxy_policy()` adds `Via`
+    // handling and keeps forwarded-header control in `inject_am_headers`.
     let proxy: Router<AppState> = ReverseProxy::new(MOUNT_PREFIX, &upstream)
-        .with_policy(ProxyPolicy::new().with_via(VIA_PSEUDONYM))
+        .with_policy(proxy_policy())
         .into();
 
     proxy.layer(from_fn_with_state(state, inject_am_headers))
