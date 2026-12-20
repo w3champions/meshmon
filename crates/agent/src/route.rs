@@ -1651,7 +1651,7 @@ mod tests {
     #[test]
     fn consistency_debug_assert_passes_after_mixed_observe_sequence() {
         use rand::rngs::SmallRng;
-        use rand::{Rng, SeedableRng};
+        use rand::{RngExt, SeedableRng};
         let mut t = tracker_ready(five_min(), Protocol::Icmp);
         let mut rng = SmallRng::seed_from_u64(0xD00D_BEEF);
         let base = Instant::now();

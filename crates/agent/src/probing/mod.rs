@@ -143,7 +143,7 @@ impl ProbeRate {
     /// Compute the per-probe interval with ±20% jitter, or `None` if the
     /// rate is zero / non-finite (caller should idle until the next rate
     /// update).
-    pub fn next_interval(self, rng: &mut impl rand::Rng) -> Option<std::time::Duration> {
+    pub fn next_interval(self, rng: &mut impl rand::RngExt) -> Option<std::time::Duration> {
         let pps = self.0;
         if !pps.is_finite() || pps <= 0.0 {
             return None;

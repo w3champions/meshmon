@@ -73,7 +73,7 @@ const MAX_TTL: u8 = 30;
 /// first use so a restarted agent doesn't replay the same id sequence
 /// against any stale replies still in flight from the previous process.
 static NEXT_ICMP_TRACE_ID: LazyLock<AtomicU16> = LazyLock::new(|| {
-    use rand::Rng;
+    use rand::RngExt;
     let seed = rand::rng().random_range(1..=u16::MAX);
     AtomicU16::new(seed)
 });

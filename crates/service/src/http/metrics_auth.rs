@@ -14,7 +14,6 @@
 //! take effect without rebuilding the router.
 
 use crate::state::AppState;
-use argon2::password_hash::{PasswordHash, PasswordVerifier};
 use argon2::Argon2;
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderValue, StatusCode};
@@ -22,6 +21,8 @@ use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine;
+use password_hash::phc::PasswordHash;
+use password_hash::PasswordVerifier;
 use subtle::ConstantTimeEq;
 
 /// Axum middleware that enforces HTTP Basic auth on the request when

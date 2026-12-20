@@ -286,13 +286,13 @@ impl AuthnBackend for ConfigAuthBackend {
     }
 }
 
-/// Blocking password verify. Uses argon2's internal `password-hash` 0.5
-/// re-export (the workspace has `password-hash` 0.6 for config-parse
-/// validation, but `argon2::PasswordVerifier::verify_password` takes a
-/// 0.5 `PasswordHash`).
+/// Blocking password verify. argon2 0.6 shares the workspace's
+/// `password-hash` 0.6, so the PHC parsing here and in `config.rs` use
+/// the same `phc::PasswordHash`.
 fn verify_password(plaintext: &str, phc: &str) -> bool {
-    use argon2::password_hash::{PasswordHash, PasswordVerifier};
     use argon2::Argon2;
+    use password_hash::phc::PasswordHash;
+    use password_hash::PasswordVerifier;
     match PasswordHash::new(phc) {
         Ok(parsed) => Argon2::default()
             .verify_password(plaintext.as_bytes(), &parsed)
