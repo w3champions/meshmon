@@ -336,10 +336,10 @@ async fn dummy_verify(password: String) {
 ///
 /// Wraps [`axum_login::AuthSession`] (reachable through `Deref`, so
 /// `user()`, `authenticate()`, `login()` and `logout()` work as usual)
-/// and additionally exposes the underlying [`tower_sessions::Session`]:
-/// `axum-login` 0.19 no longer makes it reachable from its `AuthSession`,
-/// while the hostname enrichment keys its per-caller work on the session id
-/// (see `hostname::session_id_from_auth`).
+/// and additionally exposes the underlying [`tower_sessions::Session`],
+/// which `axum_login::AuthSession` does not expose: the hostname
+/// enrichment keys its per-caller work on the session id (see
+/// `hostname::session_id_from_auth`).
 pub struct AuthSession {
     inner: axum_login::AuthSession<ConfigAuthBackend>,
     /// The caller's tower-sessions handle (same session the auth layer uses).

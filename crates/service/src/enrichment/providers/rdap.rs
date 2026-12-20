@@ -254,9 +254,9 @@ impl EnrichmentProvider for RdapProvider {
                 // errorCode 404 as NotFound, 429 as RateLimited, and
                 // everything else as Permanent (the server has spoken
                 // unambiguously; retrying won't change the answer).
-                // `error_code` is a lenient `Numberish<u16>` since
-                // icann-rdap-common 1.0 (servers sometimes send it as a
-                // string), so compare through `as_u16()`.
+                // `error_code` is a lenient `Numberish<u16>` (servers
+                // sometimes send it as a string), so compare through
+                // `as_u16()`.
                 match err.error_code.as_u16() {
                     Some(404) => Err(EnrichmentError::NotFound),
                     Some(429) => Err(EnrichmentError::RateLimited { retry_after: None }),
