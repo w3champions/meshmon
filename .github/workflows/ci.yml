@@ -341,10 +341,10 @@ jobs:
         run: |
           ver=$(docker compose version --short)
           echo "compose version: $ver"
-          printf '%s\n' "$ver" "2.34.0" | sort -V | head -1 | grep -qx "2.34.0" || {
+          if [ "$(printf '%s\n' "$ver" "2.34.0" | sort -V | head -1)" != "2.34.0" ]; then
             echo "::error ::compose $ver < 2.34.0; COMPOSE_BAKE unsupported"
             exit 1
-          }
+          fi
 
       - name: cargo xtask test-e2e
         env:
